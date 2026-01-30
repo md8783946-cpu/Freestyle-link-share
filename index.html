@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>freestyle link share</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+
+        .splash-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: #0f172a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .hidden { display: none !important; }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            transition: transform 0.2s;
+        }
+
+        .card:active { transform: scale(0.98); }
+
+        .admin-badge {
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Splash Screen -->
+    <div id="splash" class="splash-screen">
+        <div class="text-4xl font-bold text-blue-500 mb-4 animate-bounce">
+            <i class="fas fa-share-alt mr-2"></i>
+        </div>
+        <h1 class="text-2xl font-bold tracking-widest uppercase">freestyle link share</h1>
+        <div class="mt-10 w-48 h-1 bg-gray-800 rounded-full overflow-hidden">
+            <div class="h-full bg-blue-500 animate-[pulse_1.5s_infinite]" style="width: 100%"></div>
+        </div>
+    </div>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="hidden min-h-screen flex items-center justify-center p-6">
+        <div class="w-full max-w-md bg-slate-800 p-8 rounded-2xl shadow-2xl border border-slate-700">
+            <h2 class="text-2xl font-bold mb-6 text-center">Admin Login</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm mb-1">Gmail</label>
+                    <input type="email" id="loginEmail" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-blue-500" placeholder="s1viper07@gmail.com">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Password</label>
+                    <input type="password" id="loginPass" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3 focus:outline-none focus:border-blue-500" placeholder="********">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-bold transition">LOGIN</button>
+                <button onclick="toggleView('home')" class="w-full text-slate-400 py-2 text-sm">Cancel / Enter as User</button>
+                <p id="loginError" class="text-red-500 text-sm text-center hidden">Wrong Gmail or Password</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="mainContent" class="hidden pb-20">
+        <!-- Header -->
+        <header class="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-md border-b border-slate-800 p-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-lg font-bold text-blue-400">freestyle link share</h1>
+                <p id="userStatus" class="text-[10px] text-slate-500">Public Mode</p>
+            </div>
+            <div id="adminControls" class="hidden flex gap-2">
+                <button onclick="showUploadModal()" class="bg-blue-600 p-2 rounded-lg text-sm px-4"><i class="fas fa-plus mr-1"></i> Upload</button>
+                <button onclick="logout()" class="bg-red-600/20 text-red-500 p-2 rounded-lg"><i class="fas fa-sign-out-alt"></i></button>
+            </div>
+            <button id="loginBtn" onclick="toggleView('login')" class="bg-slate-800 p-2 px-4 rounded-lg text-sm">Admin Login</button>
+        </header>
+
+        <!-- Search & Filter -->
+        <div class="p-4 space-y-4">
+            <div class="relative">
+                <i class="fas fa-search absolute left-3 top-3.5 text-slate-500"></i>
+                <input type="text" id="searchBar" oninput="renderContent()" placeholder="Search content by name..." class="w-full bg-slate-800 border-none rounded-xl p-3 pl-10 focus:ring-2 focus:ring-blue-500">
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                <button onclick="filterType('All')" class="filter-btn active bg-blue-600 px-4 py-1.5 rounded-full text-sm whitespace-nowrap">All</button>
+                <button onclick="filterType('Files')" class="filter-btn bg-slate-800 px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Files</button>
+                <button onclick="filterType('Images')" class="filter-btn bg-slate-800 px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Images</button>
+                <button onclick="filterType('Videos')" class="filter-btn bg-slate-800 px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Videos</button>
+                <button onclick="filterType('Links')" class="filter-btn bg-slate-800 px-4 py-1.5 rounded-full text-sm whitespace-nowrap">Links</button>
+            </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div id="contentGrid" class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Items will be injected here -->
+        </div>
+    </div>
+
+    <!-- Upload Modal (Admin Only) -->
+    <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6">
+        <div class="w-full max-w-md bg-slate-800 p-6 rounded-2xl">
+            <h2 class="text-xl font-bold mb-4">Upload Content</h2>
+            <div class="space-y-4">
+                <input type="text" id="upName" placeholder="Content Name" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3">
+                <select id="upType" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3">
+                    <option value="Files">File (APK, ZIP, etc.)</option>
+                    <option value="Images">Image (PNG, JPG)</option>
+                    <option value="Videos">Video (MP4)</option>
+                    <option value="Links">Direct Link / URL</option>
+                </select>
+                <input type="text" id="upUrl" placeholder="URL / Download Link" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3">
+                <input type="text" id="upSize" placeholder="File Size (e.g. 15 MB)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-3">
+                
+                <div class="flex gap-3">
+                    <button onclick="saveContent()" class="flex-1 bg-green-600 py-3 rounded-lg font-bold">SAVE</button>
+                    <button onclick="hideUploadModal()" class="flex-1 bg-slate-700 py-3 rounded-lg font-bold">CANCEL</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Notification -->
+    <div id="downloadToast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-6 py-3 rounded-full shadow-lg transform translate-y-20 transition-transform duration-300 z-50">
+        <i class="fas fa-download mr-2"></i> Downloading... <span id="progressPercent">0%</span>
+    </div>
+
+    <script>
+        // Data State
+        let contents = JSON.parse(localStorage.getItem('fs_contents')) || [];
+        let isAdmin = false;
+        let activeFilter = 'All';
+
+        // Admin Credentials
+        const ADMIN_GMAIL = "s1viper07@gmail.com";
+        const ADMIN_PASS = "KHADIMUL 07";
+
+        // Initial App Load
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('splash').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('splash').classList.add('hidden');
+                    document.getElementById('mainContent').classList.remove('hidden');
+                    renderContent();
+                }, 500);
+            }, 2500);
+        };
+
+        // Navigation Control
+        function toggleView(view) {
+            document.getElementById('loginPage').classList.add('hidden');
+            document.getElementById('mainContent').classList.add('hidden');
+            
+            if(view === 'login') document.getElementById('loginPage').classList.remove('hidden');
+            if(view === 'home') document.getElementById('mainContent').classList.remove('hidden');
+        }
+
+        // Login Logic
+        function handleLogin() {
+            const email = document.getElementById('loginEmail').value;
+            const pass = document.getElementById('loginPass').value;
+            const error = document.getElementById('loginError');
+
+            if(email === ADMIN_GMAIL && pass === ADMIN_PASS) {
+                isAdmin = true;
+                error.classList.add('hidden');
+                document.getElementById('adminControls').classList.remove('hidden');
+                document.getElementById('loginBtn').classList.add('hidden');
+                document.getElementById('userStatus').innerHTML = '<span class="admin-badge">ADMIN PANEL</span>';
+                toggleView('home');
+                renderContent();
+            } else {
+                error.classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            isAdmin = false;
+            document.getElementById('adminControls').classList.add('hidden');
+            document.getElementById('loginBtn').classList.remove('hidden');
+            document.getElementById('userStatus').innerText = 'Public Mode';
+            renderContent();
+        }
+
+        // Content Management
+        function showUploadModal() {
+            document.getElementById('uploadModal').classList.remove('hidden');
+        }
+
+        function hideUploadModal() {
+            document.getElementById('uploadModal').classList.add('hidden');
+            clearInputs();
+        }
+
+        function clearInputs() {
+            document.getElementById('upName').value = '';
+            document.getElementById('upUrl').value = '';
+            document.getElementById('upSize').value = '';
+        }
+
+        function saveContent() {
+            const name = document.getElementById('upName').value;
+            const type = document.getElementById('upType').value;
+            const url = document.getElementById('upUrl').value;
+            const size = document.getElementById('upSize').value;
+
+            if(!name || !url) return alert("Please fill details");
+
+            const newItem = {
+                id: Date.now(),
+                name,
+                type,
+                url,
+                size: size || 'Link'
+            };
+
+            contents.unshift(newItem);
+            localStorage.setItem('fs_contents', JSON.stringify(contents));
+            hideUploadModal();
+            renderContent();
+            
+            // Simulating Notification
+            alert("New content uploaded successfully!");
+        }
+
+        function deleteItem(id) {
+            if(confirm("Delete this content?")) {
+                contents = contents.filter(item => item.id !== id);
+                localStorage.setItem('fs_contents', JSON.stringify(contents));
+                renderContent();
+            }
+        }
+
+        // Render Logic
+        function filterType(type) {
+            activeFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600', 'active');
+                btn.classList.add('bg-slate-800');
+                if(btn.innerText === type) {
+                    btn.classList.remove('bg-slate-800');
+                    btn.classList.add('bg-blue-600', 'active');
+                }
+            });
+            renderContent();
+        }
+
+        function renderContent() {
+            const grid = document.getElementById('contentGrid');
+            const searchQuery = document.getElementById('searchBar').value.toLowerCase();
+            grid.innerHTML = '';
+
+            const filtered = contents.filter(item => {
+                const matchesFilter = (activeFilter === 'All' || item.type === activeFilter);
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery);
+                return matchesFilter && matchesSearch;
+            });
+
+            if(filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-20 text-slate-500">No content found</div>`;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const icon = getIcon(item.type);
+                grid.innerHTML += `
+                    <div class="card p-4 rounded-xl relative">
+                        ${isAdmin ? `<button onclick="deleteItem(${item.id})" class="absolute top-2 right-2 text-red-500 bg-red-500/10 p-2 rounded-lg text-xs"><i class="fas fa-trash"></i></button>` : ''}
+                        
+                        <div class="flex items-start gap-4">
+                            <div class="w-16 h-16 bg-slate-900 rounded-lg flex items-center justify-center text-2xl text-blue-500">
+                                <i class="${icon}"></i>
+                            </div>
+                            <div class="flex-1 overflow-hidden">
+                                <h3 class="font-semibold truncate">${item.name}</h3>
+                                <p class="text-xs text-slate-400">${item.type} • ${item.size}</p>
+                                <div class="flex gap-2 mt-3">
+                                    <button onclick="window.open('${item.url}', '_blank')" class="flex-1 bg-slate-700 py-1.5 rounded text-xs font-medium hover:bg-slate-600">VIEW</button>
+                                    <button onclick="simulateDownload('${item.name}')" class="flex-1 bg-blue-600 py-1.5 rounded text-xs font-medium hover:bg-blue-500"><i class="fas fa-download mr-1"></i> GET</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function getIcon(type) {
+            switch(type) {
+                case 'Files': return 'fas fa-file-archive';
+                case 'Images': return 'fas fa-image';
+                case 'Videos': return 'fas fa-play-circle';
+                case 'Links': return 'fas fa-link';
+                default: return 'fas fa-file';
+            }
+        }
+
+        // Download Simulation
+        function simulateDownload(name) {
+            const toast = document.getElementById('downloadToast');
+            const progress = document.getElementById('progressPercent');
+            toast.classList.remove('translate-y-20');
+            
+            let p = 0;
+            const interval = setInterval(() => {
+                p += Math.floor(Math.random() * 20);
+                if(p >= 100) {
+                    progress.innerText = '100%';
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        toast.classList.add('translate-y-20');
+                        alert(name + " download finished successfully!");
+                    }, 500);
+                } else {
+                    progress.innerText = p + '%';
+                }
+            }, 300);
+        }
+
+        // Version Checker (Mock)
+        setTimeout(() => {
+            console.log("App Version: 1.0.0 - No updates available.");
+        }, 5000);
+        
+    </script>
+</body>
+</html>
